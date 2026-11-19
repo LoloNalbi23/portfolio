@@ -26,7 +26,9 @@ class Proyecto(EntidadBase):
     imagen_id: Mapped[int | None] = mapped_column(mysql.INTEGER(unsigned=True), ForeignKey("archivo.id", ondelete="SET NULL", onupdate="CASCADE"))
     orden: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0, server_default="0")
     imagen = relationship("Archivo")
-    tecnologias: Mapped[list] = relationship("Habilidad", secondary=proyecto_habilidad, lazy="selectin")
+    tecnologias: Mapped[list["Habilidad"]] = relationship(
+        "Habilidad", secondary=proyecto_habilidad, lazy="selectin", uselist=True
+    )
 
     def resumen(self):
         # POO: POLIMORFISMO

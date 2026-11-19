@@ -267,19 +267,39 @@ def main():
                     db.session.add(habilidad)
                     habilidades_por_nombre[(habilidad.nombre, habilidad.tipo)] = habilidad
                     conteos["habilidades"] += 1
+                # Necesitamos los IDs para insertar las asociaciones explícitamente.
+                db.session.flush()
                 for orden, item in enumerate(elementos(datos.get("proyectos", {}))):
                     imagen = por_nombre.get(item.get("imagen"))
                     nombres_tecnologias = [
                         tecnologia.get("nombre") if isinstance(tecnologia, dict) else tecnologia
                         for tecnologia in item.get("tecnologias", [])
                     ]
+                    tecnologias_proyecto = [
+                        habilidades_por_nombre[(nombre, "dura")]
+                        for nombre in nombres_tecnologias
+                    ]
                     proyecto = Proyecto(
                         nombre=item["nombre"], fecha_realizacion=fecha_iso(item["fecha_realizacion"], "fecha_realizacion"),
                         descripcion=item["descripcion"], enlace=item.get("enlace") or None,
                         imagen_id=imagen.id if imagen else None, orden=orden,
-                        tecnologias=[habilidades_por_nombre[(nombre, "dura")] for nombre in nombres_tecnologias],
                     )
+                    # Asignar explícitamente las entidades ORM evita que un valor
+                    # mal formado del JSON llegue a la cascada de SQLAlchemy.
+                    if not all(isinstance(tecnologia, Habilidad) for tecnologia in tecnologias_proyecto):
+                        raise ValueError(
+                            f"proyectos #{orden + 1}: cada tecnología debe coincidir con una habilidad dura existente."
+                        )
                     db.session.add(proyecto)
+                    db.session.flush()
+                    if tecnologias_proyecto:
+                        db.session.execute(
+                            proyecto_habilidad.insert(),
+                            [
+                                {"proyecto_id": proyecto.id, "habilidad_id": tecnologia.id}
+                                for tecnologia in tecnologias_proyecto
+                            ],
+                        )
                     conteos["proyectos"] += 1
                 conteos["archivos"] = len(archivo_map)
         except Exception:

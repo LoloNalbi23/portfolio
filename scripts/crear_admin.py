@@ -21,6 +21,7 @@ def main():
         username = input("Usuario administrador: ").strip()
         if not username or len(username) > 50:
             raise SystemExit("El usuario debe tener entre 1 y 50 caracteres.")
+        print("La contraseña no se mostrará mientras escribís; es el comportamiento seguro de la terminal.")
         clave = getpass("Contraseña (mínimo 12 caracteres): ")
         confirmacion = getpass("Repetí la contraseña: ")
         if len(clave) < 12:

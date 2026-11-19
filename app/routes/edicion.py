@@ -23,7 +23,9 @@ def _formulario(titulo, formulario, retorno, objeto=None):
 
 
 def _guardar_archivo_nuevo(archivo_actual, carga, es_pdf=False, ancho_maximo=1200):
-    if not carga or not carga.filename:
+    # Al construir un formulario con obj=..., WTForms puede precargar la
+    # relación Archivo (el archivo ya guardado), que no es una carga HTTP.
+    if not getattr(carga, "filename", None):
         return archivo_actual
     archivo_nuevo = crear_archivo_cv(carga) if es_pdf else crear_archivo_imagen(carga, ancho_maximo)
     db.session.add(archivo_nuevo)
@@ -129,7 +131,7 @@ def nuevo_proyecto():
                 ).all(),
             )
             db.session.add(proyecto)
-            if formulario.imagen.data and formulario.imagen.data.filename:
+            if getattr(formulario.imagen.data, "filename", None):
                 proyecto.imagen = _guardar_archivo_nuevo(None, formulario.imagen.data)
             db.session.commit()
             flash("Proyecto agregado.", "exito")
@@ -159,7 +161,7 @@ def editar_proyecto(elemento_id):
             proyecto.tecnologias = Habilidad.query.filter(
                 Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo == "dura"
             ).all()
-            if formulario.imagen.data and formulario.imagen.data.filename:
+            if getattr(formulario.imagen.data, "filename", None):
                 proyecto.imagen = _guardar_archivo_nuevo(imagen_anterior, formulario.imagen.data)
                 db.session.flush()
                 _borrar_archivo_referenciado(imagen_anterior)
@@ -255,7 +257,7 @@ def nueva_educacion():
                 anio_inicio=formulario.anio_inicio.data, anio_fin=formulario.anio_fin.data,
                 orden=formulario.orden.data,
             )
-            if formulario.logo.data and formulario.logo.data.filename:
+            if getattr(formulario.logo.data, "filename", None):
                 educacion.logo = _guardar_archivo_nuevo(None, formulario.logo.data)
             db.session.add(educacion)
             if educacion.anio_fin and educacion.anio_fin < educacion.anio_inicio:
@@ -287,7 +289,7 @@ def editar_educacion(elemento_id):
                 educacion.anio_inicio = formulario.anio_inicio.data
                 educacion.anio_fin = formulario.anio_fin.data
                 educacion.orden = formulario.orden.data
-                if formulario.logo.data and formulario.logo.data.filename:
+                if getattr(formulario.logo.data, "filename", None):
                     educacion.logo = _guardar_archivo_nuevo(logo_anterior, formulario.logo.data)
                     db.session.flush()
                     _borrar_archivo_referenciado(logo_anterior)
