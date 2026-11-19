@@ -1,0 +1,23 @@
+<section class="content-section section-reveal" id="projects" aria-labelledby="titulo-proyectos">
+  <div class="container">
+    <div class="section-heading"><p class="eyebrow">— Trabajo seleccionado</p><h2 id="titulo-proyectos">Proyectos</h2></div>
+    {% if proyectos %}<div class="projects-grid">
+      {% for proyecto in proyectos %}
+        <article class="project-card" aria-label="{{ proyecto.resumen() }}">
+          <div class="project-card__image">
+            {% if proyecto.imagen_id %}<img src="{{ url_for('main.ver_archivo', archivo_id=proyecto.imagen_id) }}" alt="Imagen de {{ proyecto.nombre }}" width="640" height="400" loading="lazy">{% else %}<div class="project-card__placeholder" aria-hidden="true">{{ proyecto.nombre[:1]|upper }}</div>{% endif %}
+          </div>
+          <div class="project-card__body">
+            <p class="project-card__date">{{ proyecto.fecha_realizacion|mes_y_anio }}</p>
+            <h3>{{ proyecto.nombre }}</h3>
+            <p class="project-card__description">{{ proyecto.descripcion }}</p>
+            <div class="project-tags">{% for tecnologia in proyecto.tecnologias %}<span>{{ tecnologia.nombre }}</span>{% endfor %}</div>
+            {% if proyecto.enlace %}<a class="text-link" href="{{ proyecto.enlace }}" target="_blank" rel="noopener noreferrer">Ver evidencia <span aria-hidden="true">→</span></a>{% endif %}
+            {% if current_user.is_authenticated %}<div class="item-actions"><a href="{{ url_for('edicion.editar_proyecto', elemento_id=proyecto.id) }}" aria-label="Editar {{ proyecto.nombre }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><form method="post" action="{{ url_for('edicion.borrar_proyecto', elemento_id=proyecto.id) }}" onsubmit="return confirm('¿Eliminar este proyecto?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button aria-label="Eliminar {{ proyecto.nombre }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form></div>{% endif %}
+          </div>
+        </article>
+      {% endfor %}
+      {% if current_user.is_authenticated %}<a class="project-card project-card--add" href="{{ url_for('edicion.nuevo_proyecto') }}"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Agregar proyecto</span></a>{% endif %}
+    </div>{% else %}<div class="empty-state"><p>Todavía no hay proyectos cargados.</p>{% if current_user.is_authenticated %}<a class="button button--secondary" href="{{ url_for('edicion.nuevo_proyecto') }}">Agregar proyecto</a>{% endif %}</div>{% endif %}
+  </div>
+</section>

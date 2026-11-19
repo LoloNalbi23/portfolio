@@ -1,0 +1,53 @@
+<section class="hero section-reveal" id="about" aria-labelledby="titulo-perfil">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow">— Acerca de</p>
+      {% if perfil %}
+        <h1 id="titulo-perfil">{{ perfil.nombre }}</h1>
+        <span class="accent-line" aria-hidden="true"></span>
+        <p class="hero__role">{{ perfil.titulo }}</p>
+        {% if perfil.descripcion %}<p class="hero__description">{{ perfil.descripcion }}</p>{% endif %}
+        <div class="hero__actions">
+          {% if perfil.cv_id %}<a class="button button--primary" href="{{ url_for('main.ver_archivo', archivo_id=perfil.cv_id, descargar=1) }}"><i class="fa-solid fa-download" aria-hidden="true"></i> Descargar CV</a>{% else %}<span class="button button--disabled" aria-disabled="true">CV no cargado</span>{% endif %}
+          <a class="text-link" href="#projects">Ver mis proyectos <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="social-links hero__socials">
+          {% for red in redes %}
+            <span class="social-edit-item"><a href="{{ red.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ red.nombre }}" title="{{ red.nombre }}"><i class="{{ red|icono_social }}" aria-hidden="true"></i></a>
+              {% if current_user.is_authenticated %}<a class="social-edit" href="{{ url_for('edicion.editar_red', elemento_id=red.id) }}" aria-label="Editar {{ red.nombre }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><form method="post" action="{{ url_for('edicion.borrar_red', elemento_id=red.id) }}" onsubmit="return confirm('¿Eliminar este enlace social?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="social-edit" aria-label="Eliminar {{ red.nombre }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form>{% endif %}
+            </span>
+          {% endfor %}
+          {% if current_user.is_authenticated %}<a class="social-add" href="{{ url_for('edicion.nueva_red') }}"><i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar red social</a>{% endif %}
+        </div>
+      {% else %}
+        <h1 id="titulo-perfil">Perfil todavía no cargado</h1>
+      {% endif %}
+    </div>
+    <div class="hero__portrait-wrap">
+      <div class="portrait-backdrop" aria-hidden="true"></div>
+      {% if perfil and perfil.foto_id %}
+        <img class="hero__portrait" src="{{ url_for('main.ver_archivo', archivo_id=perfil.foto_id) }}" alt="Foto de perfil de {{ perfil.nombre }}" width="640" height="800" fetchpriority="high">
+      {% else %}
+        <div class="portrait-placeholder" role="img" aria-label="Foto de perfil no cargada">{{ perfil.nombre[:2]|upper if perfil else '—' }}</div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="cv-section section-reveal" aria-labelledby="titulo-cv">
+  <div class="container">
+    <div class="section-heading section-heading--compact"><p class="eyebrow">— Documento</p><h2 id="titulo-cv">Mi CV</h2></div>
+    {% if perfil and perfil.cv_id %}
+      <div class="cv-frame-wrap"><iframe src="{{ url_for('main.ver_archivo', archivo_id=perfil.cv_id) }}" title="Currículum de {{ perfil.nombre }}" loading="lazy"></iframe></div>
+      <a class="text-link cv-mobile-download" href="{{ url_for('main.ver_archivo', archivo_id=perfil.cv_id, descargar=1) }}">Descargar CV <span aria-hidden="true">→</span></a>
+    {% else %}<div class="empty-state">Todavía no hay un currículum cargado.</div>{% endif %}
+  </div>
+</section>
+
+<section class="metrics section-reveal" aria-label="Resumen del portfolio">
+  <div class="container metrics__grid">
+    <div><strong>{{ metricas.proyectos }}</strong><span>Proyectos</span></div>
+    <div><strong>{{ metricas.tecnologias }}</strong><span>Tecnologías</span></div>
+    <div><strong>{{ metricas.idiomas }}</strong><span>Idiomas</span></div>
+  </div>
+</section>

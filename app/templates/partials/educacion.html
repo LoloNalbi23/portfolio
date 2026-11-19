@@ -1,0 +1,19 @@
+<section class="content-section section-reveal" id="education" aria-labelledby="titulo-educacion">
+  <div class="container">
+    <div class="section-heading"><p class="eyebrow">— Formación</p><h2 id="titulo-educacion">Educación</h2></div>
+    {% if educacion %}
+      <div class="education-timeline">
+        {% for item in educacion %}
+          <article class="education-item" aria-label="{{ item.resumen() }}">
+            <div class="education-item__logo">
+              {% if item.logo_id %}<img src="{{ url_for('main.ver_archivo', archivo_id=item.logo_id) }}" alt="Logo de {{ item.institucion }}" width="72" height="72" loading="lazy">{% else %}<span aria-hidden="true">{{ item.institucion[:1]|upper }}</span>{% endif %}
+            </div>
+            <div class="education-item__body"><p class="eyebrow">{{ item.anio_inicio }} – {{ item.anio_fin or 'En curso' }}</p><h3>{{ item.institucion }}</h3><p>{{ item.titulo }}</p></div>
+            {% if current_user.is_authenticated %}<div class="item-actions"><a href="{{ url_for('edicion.editar_educacion', elemento_id=item.id) }}" aria-label="Editar educación"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><form method="post" action="{{ url_for('edicion.borrar_educacion', elemento_id=item.id) }}" onsubmit="return confirm('¿Eliminar esta formación?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button aria-label="Eliminar educación"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form></div>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}<div class="empty-state"><p>Todavía no hay formación cargada.</p>{% if current_user.is_authenticated %}<a class="button button--secondary" href="{{ url_for('edicion.nueva_educacion') }}">Agregar educación</a>{% endif %}</div>{% endif %}
+    {% if current_user.is_authenticated and educacion %}<a class="button button--secondary section-add" href="{{ url_for('edicion.nueva_educacion') }}">Agregar educación</a>{% endif %}
+  </div>
+</section>

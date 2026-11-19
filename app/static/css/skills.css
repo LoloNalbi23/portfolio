@@ -1,0 +1,13 @@
+.skill-ring { width: min(100%, 126px); overflow: visible; transform: rotate(-90deg); }
+.skill-ring circle { fill: none; stroke-width: 8; }
+.skill-ring__track { stroke: var(--ring-muted); }
+.skill-ring__progress { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 307.876; stroke-dashoffset: var(--anillo-offset, 307.876); }
+.skill-ring__number { fill: var(--text); font-family: var(--font); font-size: 1.3rem; font-weight: 600; transform: rotate(90deg); transform-origin: 60px 60px; }
+
+/* Animación principal: el anillo se completa cuando la habilidad entra en pantalla. */
+.skill-ring__progress.is-animated { transition: stroke-dashoffset 1.2s ease-out; }
+.skill-ring__progress.is-complete { stroke-dashoffset: var(--anillo-offset); }
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-ring__progress { stroke-dashoffset: var(--anillo-offset); transition: none; }
+}

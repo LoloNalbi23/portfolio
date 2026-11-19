@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Acceso · {{ perfil.nombre if perfil else 'Portfolio' }}{% endblock %}
+{% block content %}
+<section class="form-section container">
+  <div class="form-card form-card--narrow">
+    <p class="eyebrow">— Administración</p><h1>Acceso de edición</h1>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-field">{{ form.username.label }}{{ form.username(class_='form-control', autocomplete='username') }}{% for error in form.username.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      <div class="form-field">{{ form.password.label }}{{ form.password(class_='form-control', autocomplete='current-password') }}{% for error in form.password.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>
+      {{ form.submit(class_='button button--primary') }}
+    </form>
+  </div>
+</section>
+{% endblock %}

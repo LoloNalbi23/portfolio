@@ -1,0 +1,76 @@
+erDiagram
+    USUARIO {
+        int id PK
+        varchar username UK
+        varchar password_hash
+        timestamp creado_en
+    }
+    ARCHIVO {
+        int id PK
+        varchar nombre_original
+        varchar mime_type
+        int tamano
+        mediumblob contenido
+        timestamp subido_en
+    }
+    PERFIL {
+        tinyint id PK
+        varchar nombre
+        varchar titulo
+        text descripcion
+        varchar email
+        int foto_id FK
+        int cv_id FK
+    }
+    RED_SOCIAL {
+        int id PK
+        tinyint perfil_id FK
+        varchar nombre
+        varchar url
+        varchar icono
+        smallint orden
+    }
+    EDUCACION {
+        int id PK
+        varchar institucion
+        varchar titulo
+        smallint anio_inicio
+        smallint anio_fin
+        int logo_id FK
+        smallint orden
+    }
+    EXPERIENCIA {
+        int id PK
+        varchar empresa
+        varchar puesto
+        text descripcion
+        date fecha_inicio
+        date fecha_fin
+        smallint orden
+    }
+    HABILIDAD {
+        int id PK
+        varchar nombre
+        enum tipo
+        tinyint nivel
+        varchar icono
+    }
+    PROYECTO {
+        int id PK
+        varchar nombre
+        date fecha_realizacion
+        text descripcion
+        varchar enlace
+        int imagen_id FK
+        smallint orden
+    }
+    PROYECTO_HABILIDAD {
+        int proyecto_id PK, FK
+        int habilidad_id PK, FK
+    }
+    ARCHIVO ||--o{ PERFIL : foto_y_cv
+    PERFIL ||--o{ RED_SOCIAL : tiene
+    ARCHIVO ||--o{ EDUCACION : logo
+    ARCHIVO ||--o{ PROYECTO : evidencia
+    PROYECTO ||--o{ PROYECTO_HABILIDAD : relaciona
+    HABILIDAD ||--o{ PROYECTO_HABILIDAD : tecnologia

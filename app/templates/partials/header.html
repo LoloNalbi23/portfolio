@@ -1,0 +1,49 @@
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href="{{ url_for('main.inicio') }}" aria-label="Inicio del portfolio">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="42" height="42">
+      <span>{{ perfil.nombre if perfil else 'Portfolio' }}</span>
+    </a>
+    <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal">
+      <i class="fa-solid fa-bars" aria-hidden="true"></i>
+    </button>
+    <nav class="main-nav" id="menu-principal" aria-label="Navegación principal">
+      <a href="{{ url_for('main.inicio') }}#about" data-nav="about">Acerca de</a>
+      <a href="{{ url_for('main.inicio') }}#experience" data-nav="experience">Experiencia</a>
+      <a href="{{ url_for('main.inicio') }}#education" data-nav="education">Educación</a>
+      <a href="{{ url_for('main.inicio') }}#skills" data-nav="skills">Skills</a>
+      <a href="{{ url_for('main.inicio') }}#projects" data-nav="projects">Proyectos</a>
+      <div class="mobile-menu-socials">
+        {% for red in redes or [] %}<a href="{{ red.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ red.nombre }}"><i class="{{ red|icono_social }}" aria-hidden="true"></i> {{ red.nombre }}</a>{% endfor %}
+        {% if current_user.is_authenticated %}<form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> Salir</button></form>{% else %}<a href="{{ url_for('auth.login') }}"><i class="fa-solid fa-user-lock" aria-hidden="true"></i> Acceso</a>{% endif %}
+      </div>
+    </nav>
+    <div class="header-actions">
+      <div class="social-links" aria-label="Redes sociales">
+        {% for red in redes or [] %}
+          <a href="{{ red.url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ red.nombre }}" title="{{ red.nombre }}"><i class="{{ red|icono_social }}" aria-hidden="true"></i></a>
+        {% endfor %}
+        {% if current_user.is_authenticated %}
+          <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="login-link" type="submit" aria-label="Cerrar sesión"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Salir</span></button>
+          </form>
+        {% else %}
+          <a class="login-link" href="{{ url_for('auth.login') }}" aria-label="Acceso de edición"><i class="fa-solid fa-user-lock" aria-hidden="true"></i><span>Acceso</span></a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</header>
+{% if tecnologias_banner %}
+<div class="tech-banner" aria-label="Tecnologías con las que trabajo">
+  <div class="container tech-banner__inner">
+    <span class="tech-banner__label">Tecnologías con las que trabajo</span>
+    <div class="tech-banner__icons">
+      {% for habilidad in tecnologias_banner %}
+        <i class="{{ habilidad.icono }} tech-banner__icon" title="{{ habilidad.nombre }}" aria-label="{{ habilidad.nombre }}"></i>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}

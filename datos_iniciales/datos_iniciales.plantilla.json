@@ -1,0 +1,31 @@
+{
+  "perfil": {
+    "_ayuda": "Completar el perfil. nombre es obligatorio; titulo, descripcion, email, foto y cv son opcionales. foto y cv deben ser nombres de archivo ubicados en datos_iniciales/archivos/. El CV debe ser PDF; la foto debe ser JPG, PNG o WebP.",
+    "nombre": "",
+    "titulo": "",
+    "descripcion": "",
+    "email": "",
+    "foto": "",
+    "cv": ""
+  },
+  "redes_sociales": {
+    "_ayuda": "Lista opcional de redes. Cada elemento debe tener nombre, url e icono. Use clases de Font Awesome 6.",
+    "items": []
+  },
+  "educacion": {
+    "_ayuda": "Lista opcional de formaciones, cursos o certificaciones. Cada elemento lleva institucion y titulo (obligatorios), anio_inicio (AAAA), anio_fin (AAAA; vacío significa en curso) y logo (opcional, nombre de archivo en datos_iniciales/archivos/).",
+    "items": []
+  },
+  "experiencia": {
+    "_ayuda": "Lista opcional; puede quedar vacía. Cada elemento lleva empresa, puesto, descripcion, fecha_inicio y fecha_fin. fecha_fin vacía significa trabajo actual. Fechas: AAAA-MM o AAAA-MM-DD.",
+    "items": []
+  },
+  "habilidades": {
+    "_ayuda": "Lista opcional. Cada elemento lleva nombre, tipo (dura, blanda o idioma), nivel (0 a 100) e icono opcional. Para tecnologías use clases Devicon, por ejemplo devicon-python-plain.",
+    "items": []
+  },
+  "proyectos": {
+    "_ayuda": "Lista opcional. Cada elemento lleva nombre, fecha_realizacion (AAAA-MM o AAAA-MM-DD), descripcion, enlace opcional, imagen opcional (nombre de archivo en datos_iniciales/archivos/) y tecnologias (nombres de habilidades tipo dura).",
+    "items": []
+  }
+}

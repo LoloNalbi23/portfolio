@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} · Portfolio{% endblock %}
+{% block content %}
+<section class="form-section container">
+  <div class="form-card">
+    <p class="eyebrow">— Modo edición</p><h1>{{ titulo }}</h1>
+    {% if objeto %}
+      {% if objeto.foto_id is defined and objeto.foto_id %}<p class="current-file"><img src="{{ url_for('main.ver_archivo', archivo_id=objeto.foto_id) }}" alt="Foto actual" width="120" height="120" loading="lazy">Foto de perfil actual</p>{% endif %}
+      {% if objeto.cv_id is defined and objeto.cv_id %}<p class="current-file"><a href="{{ url_for('main.ver_archivo', archivo_id=objeto.cv_id) }}" target="_blank" rel="noopener noreferrer">Ver CV actual</a></p>{% endif %}
+      {% if objeto.imagen_id is defined and objeto.imagen_id %}<p class="current-file"><img src="{{ url_for('main.ver_archivo', archivo_id=objeto.imagen_id) }}" alt="Imagen actual del proyecto" width="180" loading="lazy">Imagen actual</p>{% endif %}
+      {% if objeto.logo_id is defined and objeto.logo_id %}<p class="current-file"><img src="{{ url_for('main.ver_archivo', archivo_id=objeto.logo_id) }}" alt="Logo actual" width="100" loading="lazy">Logo actual</p>{% endif %}
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+      {% for campo in form %}
+        {% if campo.type not in ['CSRFTokenField', 'SubmitField', 'HiddenField'] %}
+          <div class="form-field {% if campo.type == 'FileField' %}form-field--file{% endif %}">
+            {{ campo.label }}
+            {% if campo.type == 'SelectMultipleField' %}<div class="checkbox-list">{{ campo() }}</div>
+            {% elif campo.type == 'FileField' %}{{ campo(class_='form-control form-control--file', accept='.jpg,.jpeg,.png,.webp,.pdf') }}
+            {% elif campo.name == 'nivel' %}<div class="range-field">{{ campo(class_='form-control', min='0', max='100', type='number', data_nivel_numero='') }}<input type="range" min="0" max="100" value="{{ campo.data if campo.data is not none else 0 }}" data-nivel-rango aria-label="Ajustar nivel"><output data-nivel-salida>{{ campo.data if campo.data is not none else 0 }}%</output></div>
+            {% elif campo.type == 'TextAreaField' %}{{ campo(class_='form-control form-control--textarea', rows='5') }}
+            {% else %}{{ campo(class_='form-control') }}{% endif %}
+            {% for error in campo.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      <div class="form-actions">{{ form.submit(class_='button button--primary') }}<a class="button button--secondary" href="{{ url_for('main.inicio') }}{{ retorno }}">Cancelar</a></div>
+    </form>
+  </div>
+</section>
+{% endblock %}

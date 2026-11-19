@@ -1,0 +1,360 @@
+"""Operaciones CRUD del portfolio, disponibles solo al administrador."""
+
+from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from flask_login import current_user, login_required
+
+from app.extensions import db
+from app.forms import EducacionForm, ExperienciaForm, HabilidadForm, PerfilForm, ProyectoForm, RedSocialForm
+from app.models import Archivo, Educacion, Experiencia, Habilidad, Perfil, Proyecto, RedSocial
+from app.services.archivos import (
+    crear_archivo_cv,
+    crear_archivo_imagen,
+    eliminar_archivo_si_no_referenciado,
+)
+
+edicion_bp = Blueprint("edicion", __name__)
+
+
+def _formulario(titulo, formulario, retorno, objeto=None):
+    return render_template(
+        "pages/formulario.html", titulo=titulo, form=formulario,
+        retorno=retorno, objeto=objeto,
+    )
+
+
+def _guardar_archivo_nuevo(archivo_actual, carga, es_pdf=False, ancho_maximo=1200):
+    if not carga or not carga.filename:
+        return archivo_actual
+    archivo_nuevo = crear_archivo_cv(carga) if es_pdf else crear_archivo_imagen(carga, ancho_maximo)
+    db.session.add(archivo_nuevo)
+    db.session.flush()
+    return archivo_nuevo
+
+
+def _borrar_archivo_referenciado(archivo):
+    if archivo is not None:
+        db.session.flush()
+        eliminar_archivo_si_no_referenciado(archivo)
+
+
+@edicion_bp.route("/editar/perfil", methods=["GET", "POST"])
+@login_required
+def editar_perfil():
+    perfil = db.session.get(Perfil, 1)
+    if perfil is None:
+        flash("No hay un perfil cargado para editar.", "error")
+        return redirect(url_for("main.inicio"))
+    formulario = PerfilForm(obj=perfil)
+    if formulario.validate_on_submit():
+        try:
+            foto_anterior, cv_anterior = perfil.foto, perfil.cv
+            perfil.nombre = formulario.nombre.data
+            perfil.titulo = formulario.titulo.data
+            perfil.descripcion = formulario.descripcion.data or None
+            perfil.email = formulario.email.data or None
+            foto_nueva = _guardar_archivo_nuevo(foto_anterior, formulario.foto.data, ancho_maximo=800)
+            cv_nuevo = _guardar_archivo_nuevo(cv_anterior, formulario.cv.data, es_pdf=True)
+            perfil.foto_id = foto_nueva.id if foto_nueva else None
+            perfil.cv_id = cv_nuevo.id if cv_nuevo else None
+            db.session.flush()
+            _borrar_archivo_referenciado(foto_anterior)
+            _borrar_archivo_referenciado(cv_anterior)
+            db.session.commit()
+            flash("Perfil actualizado.", "exito")
+            return redirect(url_for("main.inicio", _anchor="about"))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return _formulario("Editar perfil", formulario, "#about", perfil)
+
+
+@edicion_bp.route("/redes/nueva", methods=["GET", "POST"])
+@login_required
+def nueva_red():
+    formulario = RedSocialForm()
+    if formulario.validate_on_submit():
+        db.session.add(RedSocial(
+            nombre=formulario.nombre.data, url=formulario.url.data,
+            icono=formulario.icono.data, orden=formulario.orden.data, perfil_id=1,
+        ))
+        db.session.commit()
+        flash("Red social agregada.", "exito")
+        return redirect(url_for("main.inicio", _anchor="about"))
+    return _formulario("Agregar red social", formulario, "#about")
+
+
+@edicion_bp.route("/redes/<int:elemento_id>/editar", methods=["GET", "POST"])
+@login_required
+def editar_red(elemento_id):
+    red = db.session.get(RedSocial, elemento_id) or abort(404)
+    formulario = RedSocialForm(obj=red)
+    if formulario.validate_on_submit():
+        formulario.populate_obj(red)
+        db.session.commit()
+        flash("Red social actualizada.", "exito")
+        return redirect(url_for("main.inicio", _anchor="about"))
+    return _formulario("Editar red social", formulario, "#about", red)
+
+
+@edicion_bp.post("/redes/<int:elemento_id>/borrar")
+@login_required
+def borrar_red(elemento_id):
+    red = db.session.get(RedSocial, elemento_id) or abort(404)
+    db.session.delete(red)
+    db.session.commit()
+    flash("Red social eliminada.", "exito")
+    return redirect(url_for("main.inicio", _anchor="about"))
+
+
+def _preparar_formulario_proyecto(formulario):
+    tecnologias = Habilidad.query.filter_by(tipo="dura").order_by(Habilidad.nombre).all()
+    formulario.tecnologias.choices = [(habilidad.id, habilidad.nombre) for habilidad in tecnologias]
+
+
+@edicion_bp.route("/proyectos/nuevo", methods=["GET", "POST"])
+@login_required
+def nuevo_proyecto():
+    formulario = ProyectoForm()
+    _preparar_formulario_proyecto(formulario)
+    if formulario.validate_on_submit():
+        try:
+            proyecto = Proyecto(
+                nombre=formulario.nombre.data,
+                fecha_realizacion=formulario.fecha_realizacion.data,
+                descripcion=formulario.descripcion.data,
+                enlace=formulario.enlace.data or None,
+                orden=formulario.orden.data,
+                tecnologias=Habilidad.query.filter(
+                    Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo == "dura"
+                ).all(),
+            )
+            db.session.add(proyecto)
+            if formulario.imagen.data and formulario.imagen.data.filename:
+                proyecto.imagen = _guardar_archivo_nuevo(None, formulario.imagen.data)
+            db.session.commit()
+            flash("Proyecto agregado.", "exito")
+            return redirect(url_for("main.inicio", _anchor="projects"))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return _formulario("Agregar proyecto", formulario, "#projects")
+
+
+@edicion_bp.route("/proyectos/<int:elemento_id>/editar", methods=["GET", "POST"])
+@login_required
+def editar_proyecto(elemento_id):
+    proyecto = db.session.get(Proyecto, elemento_id) or abort(404)
+    formulario = ProyectoForm(obj=proyecto)
+    _preparar_formulario_proyecto(formulario)
+    if not formulario.is_submitted():
+        formulario.tecnologias.data = [habilidad.id for habilidad in proyecto.tecnologias]
+    if formulario.validate_on_submit():
+        try:
+            imagen_anterior = proyecto.imagen
+            proyecto.nombre = formulario.nombre.data
+            proyecto.fecha_realizacion = formulario.fecha_realizacion.data
+            proyecto.descripcion = formulario.descripcion.data
+            proyecto.enlace = formulario.enlace.data or None
+            proyecto.orden = formulario.orden.data
+            proyecto.tecnologias = Habilidad.query.filter(
+                Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo == "dura"
+            ).all()
+            if formulario.imagen.data and formulario.imagen.data.filename:
+                proyecto.imagen = _guardar_archivo_nuevo(imagen_anterior, formulario.imagen.data)
+                db.session.flush()
+                _borrar_archivo_referenciado(imagen_anterior)
+            db.session.commit()
+            flash("Proyecto actualizado.", "exito")
+            return redirect(url_for("main.inicio", _anchor="projects"))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return _formulario("Editar proyecto", formulario, "#projects", proyecto)
+
+
+@edicion_bp.post("/proyectos/<int:elemento_id>/borrar")
+@login_required
+def borrar_proyecto(elemento_id):
+    proyecto = db.session.get(Proyecto, elemento_id) or abort(404)
+    imagen = proyecto.imagen
+    db.session.delete(proyecto)
+    db.session.flush()
+    _borrar_archivo_referenciado(imagen)
+    db.session.commit()
+    flash("Proyecto eliminado.", "exito")
+    return redirect(url_for("main.inicio", _anchor="projects"))
+
+
+@edicion_bp.route("/habilidades/nueva", methods=["GET", "POST"])
+@login_required
+def nueva_habilidad():
+    formulario = HabilidadForm()
+    if formulario.validate_on_submit():
+        repetida = Habilidad.query.filter_by(
+            nombre=formulario.nombre.data.strip(), tipo=formulario.tipo.data
+        ).first()
+        if repetida:
+            formulario.nombre.errors.append("Ya existe una habilidad con ese nombre y tipo.")
+            return _formulario("Agregar habilidad", formulario, "#skills")
+        db.session.add(Habilidad(
+            nombre=formulario.nombre.data.strip(), tipo=formulario.tipo.data,
+            nivel=formulario.nivel.data, icono=formulario.icono.data or None,
+        ))
+        db.session.commit()
+        flash("Habilidad agregada.", "exito")
+        return redirect(url_for("main.inicio", _anchor="skills"))
+    return _formulario("Agregar habilidad", formulario, "#skills")
+
+
+@edicion_bp.route("/habilidades/<int:elemento_id>/editar", methods=["GET", "POST"])
+@login_required
+def editar_habilidad(elemento_id):
+    habilidad = db.session.get(Habilidad, elemento_id) or abort(404)
+    formulario = HabilidadForm(obj=habilidad)
+    if formulario.validate_on_submit():
+        repetida = Habilidad.query.filter(
+            Habilidad.nombre == formulario.nombre.data.strip(),
+            Habilidad.tipo == formulario.tipo.data,
+            Habilidad.id != habilidad.id,
+        ).first()
+        if repetida:
+            formulario.nombre.errors.append("Ya existe una habilidad con ese nombre y tipo.")
+            return _formulario("Editar habilidad", formulario, "#skills", habilidad)
+        if formulario.tipo.data != "dura" and habilidad.cantidad_proyectos:
+            flash("No se puede cambiar el tipo: esta tecnología está vinculada a proyectos.", "error")
+            return _formulario("Editar habilidad", formulario, "#skills", habilidad)
+        formulario.populate_obj(habilidad)
+        habilidad.icono = formulario.icono.data or None
+        db.session.commit()
+        flash("Habilidad actualizada.", "exito")
+        return redirect(url_for("main.inicio", _anchor="skills"))
+    return _formulario("Editar habilidad", formulario, "#skills", habilidad)
+
+
+@edicion_bp.post("/habilidades/<int:elemento_id>/borrar")
+@login_required
+def borrar_habilidad(elemento_id):
+    habilidad = db.session.get(Habilidad, elemento_id) or abort(404)
+    if habilidad.cantidad_proyectos:
+        flash("No se puede borrar una tecnología que está vinculada a proyectos.", "error")
+    else:
+        db.session.delete(habilidad)
+        db.session.commit()
+        flash("Habilidad eliminada.", "exito")
+    return redirect(url_for("main.inicio", _anchor="skills"))
+
+
+@edicion_bp.route("/educacion/nueva", methods=["GET", "POST"])
+@login_required
+def nueva_educacion():
+    formulario = EducacionForm()
+    if formulario.validate_on_submit():
+        try:
+            educacion = Educacion(
+                institucion=formulario.institucion.data, titulo=formulario.titulo.data,
+                anio_inicio=formulario.anio_inicio.data, anio_fin=formulario.anio_fin.data,
+                orden=formulario.orden.data,
+            )
+            if formulario.logo.data and formulario.logo.data.filename:
+                educacion.logo = _guardar_archivo_nuevo(None, formulario.logo.data)
+            db.session.add(educacion)
+            if educacion.anio_fin and educacion.anio_fin < educacion.anio_inicio:
+                formulario.anio_fin.errors.append("El año de finalización no puede ser anterior al de inicio.")
+                db.session.rollback()
+                return _formulario("Agregar formación", formulario, "#education")
+            db.session.commit()
+            flash("Formación agregada.", "exito")
+            return redirect(url_for("main.inicio", _anchor="education"))
+        except ValueError as error:
+            db.session.rollback()
+            flash(str(error), "error")
+    return _formulario("Agregar formación", formulario, "#education")
+
+
+@edicion_bp.route("/educacion/<int:elemento_id>/editar", methods=["GET", "POST"])
+@login_required
+def editar_educacion(elemento_id):
+    educacion = db.session.get(Educacion, elemento_id) or abort(404)
+    formulario = EducacionForm(obj=educacion)
+    if formulario.validate_on_submit():
+        if formulario.anio_fin.data and formulario.anio_fin.data < formulario.anio_inicio.data:
+            formulario.anio_fin.errors.append("El año de finalización no puede ser anterior al de inicio.")
+        else:
+            try:
+                logo_anterior = educacion.logo
+                educacion.institucion = formulario.institucion.data
+                educacion.titulo = formulario.titulo.data
+                educacion.anio_inicio = formulario.anio_inicio.data
+                educacion.anio_fin = formulario.anio_fin.data
+                educacion.orden = formulario.orden.data
+                if formulario.logo.data and formulario.logo.data.filename:
+                    educacion.logo = _guardar_archivo_nuevo(logo_anterior, formulario.logo.data)
+                    db.session.flush()
+                    _borrar_archivo_referenciado(logo_anterior)
+                db.session.commit()
+                flash("Formación actualizada.", "exito")
+                return redirect(url_for("main.inicio", _anchor="education"))
+            except ValueError as error:
+                db.session.rollback()
+                flash(str(error), "error")
+    return _formulario("Editar formación", formulario, "#education", educacion)
+
+
+@edicion_bp.post("/educacion/<int:elemento_id>/borrar")
+@login_required
+def borrar_educacion(elemento_id):
+    educacion = db.session.get(Educacion, elemento_id) or abort(404)
+    logo = educacion.logo
+    db.session.delete(educacion)
+    db.session.flush()
+    _borrar_archivo_referenciado(logo)
+    db.session.commit()
+    flash("Formación eliminada.", "exito")
+    return redirect(url_for("main.inicio", _anchor="education"))
+
+
+@edicion_bp.route("/experiencia/nueva", methods=["GET", "POST"])
+@login_required
+def nueva_experiencia():
+    formulario = ExperienciaForm()
+    if formulario.validate_on_submit():
+        if formulario.fecha_fin.data and formulario.fecha_fin.data < formulario.fecha_inicio.data:
+            formulario.fecha_fin.errors.append("La fecha de finalización no puede ser anterior al inicio.")
+        else:
+            db.session.add(Experiencia(
+                empresa=formulario.empresa.data, puesto=formulario.puesto.data,
+                descripcion=formulario.descripcion.data or None,
+                fecha_inicio=formulario.fecha_inicio.data, fecha_fin=formulario.fecha_fin.data,
+                orden=formulario.orden.data,
+            ))
+            db.session.commit()
+            flash("Experiencia agregada.", "exito")
+            return redirect(url_for("main.inicio", _anchor="experience"))
+    return _formulario("Agregar experiencia", formulario, "#experience")
+
+
+@edicion_bp.route("/experiencia/<int:elemento_id>/editar", methods=["GET", "POST"])
+@login_required
+def editar_experiencia(elemento_id):
+    experiencia = db.session.get(Experiencia, elemento_id) or abort(404)
+    formulario = ExperienciaForm(obj=experiencia)
+    if formulario.validate_on_submit():
+        if formulario.fecha_fin.data and formulario.fecha_fin.data < formulario.fecha_inicio.data:
+            formulario.fecha_fin.errors.append("La fecha de finalización no puede ser anterior al inicio.")
+        else:
+            formulario.populate_obj(experiencia)
+            experiencia.descripcion = formulario.descripcion.data or None
+            db.session.commit()
+            flash("Experiencia actualizada.", "exito")
+            return redirect(url_for("main.inicio", _anchor="experience"))
+    return _formulario("Editar experiencia", formulario, "#experience", experiencia)
+
+
+@edicion_bp.post("/experiencia/<int:elemento_id>/borrar")
+@login_required
+def borrar_experiencia(elemento_id):
+    experiencia = db.session.get(Experiencia, elemento_id) or abort(404)
+    db.session.delete(experiencia)
+    db.session.commit()
+    flash("Experiencia eliminada.", "exito")
+    return redirect(url_for("main.inicio", _anchor="experience"))

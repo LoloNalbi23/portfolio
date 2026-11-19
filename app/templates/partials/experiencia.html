@@ -1,0 +1,17 @@
+<section class="content-section content-section--alt section-reveal" id="experience" aria-labelledby="titulo-experiencia">
+  <div class="container">
+    <div class="section-heading"><p class="eyebrow">— Trayectoria</p><h2 id="titulo-experiencia">Experiencia</h2></div>
+    {% if experiencia %}
+      <div class="experience-list">
+        {% for item in experiencia %}
+          <article class="experience-card" aria-label="{{ item.resumen() }}">
+            <div class="experience-card__top"><div><h3>{{ item.puesto }}</h3><p class="muted">{{ item.empresa }}</p></div><time>{{ item.fecha_inicio|fecha_corta }} – {{ item.fecha_fin|fecha_corta if item.fecha_fin else 'Actualidad' }}</time></div>
+            {% if item.descripcion %}<p>{{ item.descripcion }}</p>{% endif %}
+            {% if current_user.is_authenticated %}<div class="item-actions"><a href="{{ url_for('edicion.editar_experiencia', elemento_id=item.id) }}" aria-label="Editar experiencia"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><form method="post" action="{{ url_for('edicion.borrar_experiencia', elemento_id=item.id) }}" onsubmit="return confirm('¿Eliminar esta experiencia?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button aria-label="Eliminar experiencia"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form></div>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}<div class="empty-state"><p>Todavía no hay experiencia laboral cargada.</p>{% if current_user.is_authenticated %}<a class="button button--secondary" href="{{ url_for('edicion.nueva_experiencia') }}">Agregar experiencia</a>{% endif %}</div>{% endif %}
+    {% if current_user.is_authenticated and experiencia %}<a class="button button--secondary section-add" href="{{ url_for('edicion.nueva_experiencia') }}">Agregar experiencia</a>{% endif %}
+  </div>
+</section>

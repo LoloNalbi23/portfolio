@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2b2d3a">
+  <meta name="description" content="Portfolio profesional de {{ perfil.nombre if perfil else 'desarrollo web' }}">
+  <title>{% block title %}{{ perfil.nombre if perfil else 'Portfolio' }} · Portfolio{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon/favicon.ico') }}" sizes="any">
+  <link rel="icon" href="{{ url_for('static', filename='favicon/favicon-32.png') }}" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon/apple-touch-icon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/skills.css') }}">
+</head>
+<body>
+  {% include 'partials/header.html' %}
+  {% if current_user.is_authenticated %}
+  <div class="edit-strip"><div class="container edit-strip__inner"><span><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Modo edición</span><a href="{{ url_for('edicion.editar_perfil') }}">Editar perfil</a></div></div>
+  {% endif %}
+  <div class="flash-stack container" aria-live="polite">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% for categoria, mensaje in mensajes %}<div class="flash flash--{{ categoria }}">{{ mensaje }}</div>{% endfor %}
+    {% endwith %}
+  </div>
+  <main id="contenido">{% block content %}{% endblock %}</main>
+  {% include 'partials/footer.html' %}
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/skills.js') }}" defer></script>
+</body>
+</html>
