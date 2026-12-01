@@ -16,7 +16,9 @@ class Habilidad(EntidadBase):
     )
 
     nombre: Mapped[str] = mapped_column(String(60), nullable=False)
-    tipo: Mapped[str] = mapped_column(Enum("dura", "blanda", "idioma", name="tipo_habilidad"), nullable=False)
+    tipo: Mapped[str] = mapped_column(
+        Enum("dura", "agil", "blanda", "idioma", name="tipo_habilidad"), nullable=False
+    )
     nivel: Mapped[int] = mapped_column(mysql.TINYINT(unsigned=True), nullable=False, default=0, server_default="0")
     icono: Mapped[str | None] = mapped_column(String(60), nullable=True)
 

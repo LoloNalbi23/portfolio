@@ -1,7 +1,7 @@
 <section class="content-section content-section--alt section-reveal" id="skills" aria-labelledby="titulo-habilidades">
   <div class="container">
     <div class="section-heading"><p class="eyebrow">— Herramientas y fortalezas</p><h2 id="titulo-habilidades">Hard &amp; Soft Skills</h2></div>
-    {% set grupos = [('dura', 'Tecnologías', 'Todavía no hay tecnologías cargadas.'), ('blanda', 'Habilidades blandas', 'Todavía no hay habilidades blandas cargadas.'), ('idioma', 'Idiomas', 'Todavía no hay idiomas cargados.')] %}
+    {% set grupos = [('dura', 'Tecnologías', 'Todavía no hay tecnologías cargadas.'), ('agil', 'Metodologías ágiles y herramientas', 'Todavía no hay metodologías ágiles ni herramientas cargadas.'), ('blanda', 'Habilidades blandas', 'Todavía no hay habilidades blandas cargadas.'), ('idioma', 'Idiomas', 'Todavía no hay idiomas cargados.')] %}
     {% for tipo, titulo_grupo, estado_vacio in grupos %}
       {% set elementos = habilidades|selectattr('tipo', 'equalto', tipo)|list %}
       <div class="skill-group">
@@ -14,8 +14,8 @@
                 <circle class="skill-ring__progress" cx="60" cy="60" r="49" data-nivel="{{ habilidad.nivel }}" style="--anillo-offset: {{ 307.876 * (1 - (habilidad.nivel / 100)) }};"></circle>
                 <text class="skill-ring__number" x="60" y="66" text-anchor="middle" data-contador="{{ habilidad.nivel }}">{{ habilidad.nivel }}%</text>
               </svg>
-              <h4>{% if tipo == 'dura' and habilidad.icono %}<i class="{{ habilidad.icono }}" aria-hidden="true"></i> {% endif %}{{ habilidad.nombre }}</h4>
-              {% if tipo == 'dura' %}<p class="skill-card__usage">{% if habilidad.cantidad_proyectos == 1 %}Usada en 1 proyecto{% elif habilidad.cantidad_proyectos == 0 %}Sin proyectos aún{% else %}Usada en {{ habilidad.cantidad_proyectos }} proyectos{% endif %}</p>{% endif %}
+              <h4>{% if tipo in ['dura', 'agil'] and habilidad.icono %}<i class="{{ habilidad.icono }}" aria-hidden="true"></i> {% endif %}{{ habilidad.nombre }}</h4>
+              {% if tipo in ['dura', 'agil'] %}<p class="skill-card__usage">{% if habilidad.cantidad_proyectos == 1 %}Usada en 1 proyecto{% elif habilidad.cantidad_proyectos == 0 %}Sin proyectos aún{% else %}Usada en {{ habilidad.cantidad_proyectos }} proyectos{% endif %}</p>{% endif %}
               {% if current_user.is_authenticated %}<div class="item-actions"><a href="{{ url_for('edicion.editar_habilidad', elemento_id=habilidad.id) }}" aria-label="Editar {{ habilidad.nombre }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><form method="post" action="{{ url_for('edicion.borrar_habilidad', elemento_id=habilidad.id) }}" onsubmit="return confirm('¿Eliminar esta habilidad?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button aria-label="Eliminar {{ habilidad.nombre }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form></div>{% endif %}
             </article>
           {% endfor %}

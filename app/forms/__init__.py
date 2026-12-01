@@ -41,7 +41,7 @@ class ProyectoForm(FlaskForm):
     enlace = StringField("Enlace de evidencia", validators=[Optional(), URL(), Length(max=255)])
     imagen = FileField("Imagen nueva", validators=[Optional()])
     tecnologias = SelectMultipleField(
-        "Tecnologías utilizadas", coerce=int,
+        "Tecnologías y herramientas utilizadas", coerce=int,
         option_widget=CheckboxInput(), widget=ListWidget(prefix_label=False),
     )
     orden = IntegerField("Orden", validators=[DataRequired()], default=0)
@@ -50,7 +50,7 @@ class ProyectoForm(FlaskForm):
 
 class HabilidadForm(FlaskForm):
     nombre = StringField("Nombre", validators=[DataRequired(), Length(max=60)])
-    tipo = SelectField("Tipo", choices=[("dura", "Tecnología"), ("blanda", "Habilidad blanda"), ("idioma", "Idioma")], validators=[DataRequired()])
+    tipo = SelectField("Tipo", choices=[("dura", "Tecnología"), ("agil", "Metodología ágil o herramienta"), ("blanda", "Habilidad blanda"), ("idioma", "Idioma")], validators=[DataRequired()])
     nivel = IntegerField("Nivel (0 a 100)", validators=[DataRequired(), NumberRange(min=0, max=100)])
     icono = StringField("Clase de ícono Devicon (opcional)", validators=[Optional(), Length(max=60)])
     submit = SubmitField("Guardar habilidad")
@@ -72,5 +72,4 @@ class ExperienciaForm(FlaskForm):
     descripcion = TextAreaField("Descripción", validators=[Optional()])
     fecha_inicio = DateField("Fecha de inicio", validators=[DataRequired()], format="%Y-%m-%d")
     fecha_fin = DateField("Fecha de finalización (vacío si continúa)", validators=[Optional()], format="%Y-%m-%d")
-    orden = IntegerField("Orden", validators=[DataRequired()], default=0)
     submit = SubmitField("Guardar experiencia")

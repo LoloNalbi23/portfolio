@@ -1,4 +1,4 @@
-"""Proyectos y relación muchos a muchos con habilidades duras."""
+"""Proyectos y relación muchos a muchos con tecnologías y herramientas ágiles."""
 
 from sqlalchemy import Column, ForeignKey, SmallInteger, String, Table, Text, Date
 from sqlalchemy.dialects import mysql

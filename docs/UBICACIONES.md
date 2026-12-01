@@ -21,3 +21,11 @@ Las referencias usan líneas de la versión entregada.
 | Hover de tarjetas de proyectos | `app/static/css/style.css:150,153` | La tarjeta se eleva y la imagen amplía ligeramente. |
 | Flecha de enlaces | `app/static/css/style.css:91` | La flecha se desplaza al pasar el cursor. |
 | Preferencia de movimiento reducido del sitio | `app/static/css/style.css:264-266` | Reduce transiciones y animaciones para usuarios que lo solicitan. |
+
+## Funcionalidades de edición
+
+| Funcionalidad | Archivos | Qué mostrar |
+|---|---|---|
+| Experiencia nueva al inicio | `app/routes/edicion.py`, función `nueva_experiencia()` | El formulario ya no solicita un número de orden; la ruta desplaza los registros y asigna la posición inicial a la nueva experiencia. |
+| Reordenar experiencia | `app/routes/edicion.py`, endpoints `mover_experiencia()` y `reordenar_experiencias()`; `app/templates/partials/experiencia.html`; `app/static/js/main.js` | Las flechas hacen POST protegido por CSRF. El arrastre actualiza la lista de IDs; el servidor comprueba que coincidan con todos los registros existentes antes de persistir el orden. |
+| Categoría ágil | `app/models/habilidad.py`, `app/forms/__init__.py`, `app/routes/edicion.py`, `scripts/cargar_datos.py`, `docs/schema.sql` | `agil` agrupa metodologías y herramientas; puede asociarse a proyectos y aparece con color propio en las etiquetas del proyecto. Bases existentes requieren la migración `docs/migraciones/001_agregar_tipo_agil.sql`. |

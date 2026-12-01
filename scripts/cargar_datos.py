@@ -28,6 +28,15 @@ def elementos(bloque):
     return []
 
 
+def referencia_tecnologia(valor):
+    """Acepta un nombre simple o un objeto {nombre, tipo} para evitar ambigüedades."""
+    if isinstance(valor, dict):
+        return str(valor.get("nombre", "")).strip(), valor.get("tipo")
+    if isinstance(valor, str):
+        return valor.strip(), None
+    return "", None
+
+
 def fecha_iso(valor, campo):
     if not isinstance(valor, str):
         raise ValueError(f"{campo}: la fecha debe ser texto AAAA-MM o AAAA-MM-DD.")
@@ -109,8 +118,8 @@ def validar(datos):
         for campo in ("nombre", "tipo", "nivel"):
             if registro.get(campo) in (None, ""):
                 errores.append(f"habilidades #{indice}: falta {campo}.")
-        if registro.get("tipo") not in ("dura", "blanda", "idioma"):
-            errores.append(f"habilidades #{indice}: tipo debe ser dura, blanda o idioma.")
+        if registro.get("tipo") not in ("dura", "agil", "blanda", "idioma"):
+            errores.append(f"habilidades #{indice}: tipo debe ser dura, agil, blanda o idioma.")
         try:
             nivel = int(registro.get("nivel"))
             if nivel < 0 or nivel > 100:
@@ -122,7 +131,7 @@ def validar(datos):
             if clave_habilidad in habilidades_vistas:
                 errores.append(f"habilidades #{indice}: el nombre y el tipo ya están repetidos.")
             habilidades_vistas.add(clave_habilidad)
-            tipos_por_nombre.setdefault(str(registro["nombre"]), set()).add(registro.get("tipo"))
+            tipos_por_nombre.setdefault(str(registro["nombre"]).strip(), set()).add(registro.get("tipo"))
 
     for indice, registro in enumerate(proyectos, 1):
         for campo in ("nombre", "fecha_realizacion", "descripcion"):
@@ -145,9 +154,18 @@ def validar(datos):
             errores.append(f"proyectos #{indice}.tecnologias debe ser una lista de nombres.")
         else:
             for tecnologia in tecnologias:
-                nombre = tecnologia.get("nombre") if isinstance(tecnologia, dict) else tecnologia
-                if "dura" not in tipos_por_nombre.get(str(nombre), set()):
-                    errores.append(f"proyectos #{indice}: '{nombre}' no coincide con una habilidad dura.")
+                nombre, tipo_solicitado = referencia_tecnologia(tecnologia)
+                disponibles = tipos_por_nombre.get(nombre, set()) & {"dura", "agil"}
+                if not nombre:
+                    errores.append(f"proyectos #{indice}: cada tecnología necesita un nombre.")
+                elif tipo_solicitado and tipo_solicitado not in {"dura", "agil"}:
+                    errores.append(f"proyectos #{indice}: '{nombre}' debe indicar tipo dura o agil.")
+                elif tipo_solicitado and tipo_solicitado not in disponibles:
+                    errores.append(f"proyectos #{indice}: '{nombre}' no existe con tipo {tipo_solicitado}.")
+                elif not tipo_solicitado and not disponibles:
+                    errores.append(f"proyectos #{indice}: '{nombre}' no coincide con una habilidad dura o ágil.")
+                elif not tipo_solicitado and len(disponibles) > 1:
+                    errores.append(f"proyectos #{indice}: '{nombre}' existe como dura y agil; indicá el tipo.")
     if perfil.get("foto"):
         try:
             nombre_archivo(perfil["foto"], "perfil.foto", obligatorio=True)
@@ -261,7 +279,7 @@ def main():
                 habilidades_por_nombre = {}
                 for item in elementos(datos.get("habilidades", {})):
                     habilidad = Habilidad(
-                        nombre=item["nombre"], tipo=item["tipo"], nivel=int(item["nivel"]),
+                        nombre=item["nombre"].strip(), tipo=item["tipo"], nivel=int(item["nivel"]),
                         icono=item.get("icono") or None,
                     )
                     db.session.add(habilidad)
@@ -271,14 +289,16 @@ def main():
                 db.session.flush()
                 for orden, item in enumerate(elementos(datos.get("proyectos", {}))):
                     imagen = por_nombre.get(item.get("imagen"))
-                    nombres_tecnologias = [
-                        tecnologia.get("nombre") if isinstance(tecnologia, dict) else tecnologia
-                        for tecnologia in item.get("tecnologias", [])
-                    ]
-                    tecnologias_proyecto = [
-                        habilidades_por_nombre[(nombre, "dura")]
-                        for nombre in nombres_tecnologias
-                    ]
+                    tecnologias_proyecto = []
+                    for referencia in item.get("tecnologias", []):
+                        nombre, tipo = referencia_tecnologia(referencia)
+                        if tipo is None:
+                            tipos_disponibles = [
+                                candidato for candidato in ("dura", "agil")
+                                if (nombre, candidato) in habilidades_por_nombre
+                            ]
+                            tipo = tipos_disponibles[0]
+                        tecnologias_proyecto.append(habilidades_por_nombre[(nombre, tipo)])
                     proyecto = Proyecto(
                         nombre=item["nombre"], fecha_realizacion=fecha_iso(item["fecha_realizacion"], "fecha_realizacion"),
                         descripcion=item["descripcion"], enlace=item.get("enlace") or None,
@@ -288,7 +308,7 @@ def main():
                     # mal formado del JSON llegue a la cascada de SQLAlchemy.
                     if not all(isinstance(tecnologia, Habilidad) for tecnologia in tecnologias_proyecto):
                         raise ValueError(
-                            f"proyectos #{orden + 1}: cada tecnología debe coincidir con una habilidad dura existente."
+                            f"proyectos #{orden + 1}: cada tecnología debe coincidir con una habilidad dura o ágil existente."
                         )
                     db.session.add(proyecto)
                     db.session.flush()

@@ -11,7 +11,7 @@
             <p class="project-card__date">{{ proyecto.fecha_realizacion|mes_y_anio }}</p>
             <h3>{{ proyecto.nombre }}</h3>
             <p class="project-card__description">{{ proyecto.descripcion }}</p>
-            <div class="project-tags">{% for tecnologia in proyecto.tecnologias %}<span>{{ tecnologia.nombre }}</span>{% endfor %}</div>
+            <div class="project-tags">{% for tecnologia in proyecto.tecnologias %}<span class="{% if tecnologia.tipo == 'agil' %}project-tag--agil{% endif %}"{% if tecnologia.tipo == 'agil' %} aria-label="{{ tecnologia.nombre }}, herramienta o metodología ágil"{% endif %}>{{ tecnologia.nombre }}</span>{% endfor %}</div>
             {% if proyecto.enlace %}<a class="text-link" href="{{ proyecto.enlace }}" target="_blank" rel="noopener noreferrer">Ver evidencia <span aria-hidden="true">→</span></a>{% endif %}
             {% if current_user.is_authenticated %}<div class="item-actions"><a href="{{ url_for('edicion.editar_proyecto', elemento_id=proyecto.id) }}" aria-label="Editar {{ proyecto.nombre }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></a><form method="post" action="{{ url_for('edicion.borrar_proyecto', elemento_id=proyecto.id) }}" onsubmit="return confirm('¿Eliminar este proyecto?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button aria-label="Eliminar {{ proyecto.nombre }}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></form></div>{% endif %}
           </div>

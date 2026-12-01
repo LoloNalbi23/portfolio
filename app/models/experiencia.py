@@ -1,4 +1,4 @@
-"""Experiencia laboral, incluida la posibilidad de una lista vacía."""
+"""Experiencia laboral, ordenada desde la aplicación y con lista opcional."""
 
 from sqlalchemy import CheckConstraint, Date, SmallInteger, String, Text
 from sqlalchemy.orm import Mapped, mapped_column

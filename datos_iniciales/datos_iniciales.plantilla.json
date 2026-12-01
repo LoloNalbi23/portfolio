@@ -21,11 +21,11 @@
     "items": []
   },
   "habilidades": {
-    "_ayuda": "Lista opcional. Cada elemento lleva nombre, tipo (dura, blanda o idioma), nivel (0 a 100) e icono opcional. Para tecnologías use clases Devicon, por ejemplo devicon-python-plain.",
+    "_ayuda": "Lista opcional. Cada elemento lleva nombre, tipo (dura, agil, blanda o idioma), nivel (0 a 100) e icono opcional. Use dura para tecnologías, agil para metodologías/herramientas ágiles, blanda para habilidades interpersonales e idioma para lenguas.",
     "items": []
   },
   "proyectos": {
-    "_ayuda": "Lista opcional. Cada elemento lleva nombre, fecha_realizacion (AAAA-MM o AAAA-MM-DD), descripcion, enlace opcional, imagen opcional (nombre de archivo en datos_iniciales/archivos/) y tecnologias (nombres de habilidades tipo dura).",
+    "_ayuda": "Lista opcional. Cada elemento lleva nombre, fecha_realizacion (AAAA-MM o AAAA-MM-DD), descripcion, enlace opcional, imagen opcional (nombre de archivo en datos_iniciales/archivos/) y tecnologias (nombres de habilidades dura o agil). Si un nombre existe en ambos tipos, indique cada referencia como objeto con nombre y tipo.",
     "items": []
   }
 }

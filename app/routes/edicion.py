@@ -1,6 +1,6 @@
 """Operaciones CRUD del portfolio, disponibles solo al administrador."""
 
-from flask import Blueprint, abort, flash, redirect, render_template, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
@@ -109,8 +109,16 @@ def borrar_red(elemento_id):
 
 
 def _preparar_formulario_proyecto(formulario):
-    tecnologias = Habilidad.query.filter_by(tipo="dura").order_by(Habilidad.nombre).all()
-    formulario.tecnologias.choices = [(habilidad.id, habilidad.nombre) for habilidad in tecnologias]
+    tecnologias = Habilidad.query.filter(Habilidad.tipo.in_(("dura", "agil"))).order_by(
+        Habilidad.tipo, Habilidad.nombre
+    ).all()
+    formulario.tecnologias.choices = [
+        (
+            habilidad.id,
+            f"{habilidad.nombre} ({'Ágil' if habilidad.tipo == 'agil' else 'Tecnología'})",
+        )
+        for habilidad in tecnologias
+    ]
 
 
 @edicion_bp.route("/proyectos/nuevo", methods=["GET", "POST"])
@@ -127,7 +135,7 @@ def nuevo_proyecto():
                 enlace=formulario.enlace.data or None,
                 orden=formulario.orden.data,
                 tecnologias=Habilidad.query.filter(
-                    Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo == "dura"
+                    Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo.in_(("dura", "agil"))
                 ).all(),
             )
             db.session.add(proyecto)
@@ -159,7 +167,7 @@ def editar_proyecto(elemento_id):
             proyecto.enlace = formulario.enlace.data or None
             proyecto.orden = formulario.orden.data
             proyecto.tecnologias = Habilidad.query.filter(
-                Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo == "dura"
+                Habilidad.id.in_(formulario.tecnologias.data), Habilidad.tipo.in_(("dura", "agil"))
             ).all()
             if getattr(formulario.imagen.data, "filename", None):
                 proyecto.imagen = _guardar_archivo_nuevo(imagen_anterior, formulario.imagen.data)
@@ -222,8 +230,8 @@ def editar_habilidad(elemento_id):
         if repetida:
             formulario.nombre.errors.append("Ya existe una habilidad con ese nombre y tipo.")
             return _formulario("Editar habilidad", formulario, "#skills", habilidad)
-        if formulario.tipo.data != "dura" and habilidad.cantidad_proyectos:
-            flash("No se puede cambiar el tipo: esta tecnología está vinculada a proyectos.", "error")
+        if formulario.tipo.data not in {"dura", "agil"} and habilidad.cantidad_proyectos:
+            flash("No se puede cambiar a habilidad blanda o idioma mientras siga vinculada a proyectos.", "error")
             return _formulario("Editar habilidad", formulario, "#skills", habilidad)
         formulario.populate_obj(habilidad)
         habilidad.icono = formulario.icono.data or None
@@ -323,16 +331,32 @@ def nueva_experiencia():
         if formulario.fecha_fin.data and formulario.fecha_fin.data < formulario.fecha_inicio.data:
             formulario.fecha_fin.errors.append("La fecha de finalización no puede ser anterior al inicio.")
         else:
-            db.session.add(Experiencia(
+            nueva = Experiencia(
                 empresa=formulario.empresa.data, puesto=formulario.puesto.data,
                 descripcion=formulario.descripcion.data or None,
                 fecha_inicio=formulario.fecha_inicio.data, fecha_fin=formulario.fecha_fin.data,
-                orden=formulario.orden.data,
-            ))
+                orden=0,
+            )
+            existentes = _experiencias_ordenadas()
+            db.session.add(nueva)
+            for posicion, item in enumerate([nueva, *existentes]):
+                item.orden = posicion
             db.session.commit()
             flash("Experiencia agregada.", "exito")
             return redirect(url_for("main.inicio", _anchor="experience"))
     return _formulario("Agregar experiencia", formulario, "#experience")
+
+
+def _experiencias_ordenadas():
+    return Experiencia.query.order_by(
+        Experiencia.orden, Experiencia.fecha_inicio.desc(), Experiencia.id
+    ).all()
+
+
+def _guardar_orden_experiencias(experiencias):
+    for posicion, item in enumerate(experiencias):
+        item.orden = posicion
+    db.session.commit()
 
 
 @edicion_bp.route("/experiencia/<int:elemento_id>/editar", methods=["GET", "POST"])
@@ -350,6 +374,39 @@ def editar_experiencia(elemento_id):
             flash("Experiencia actualizada.", "exito")
             return redirect(url_for("main.inicio", _anchor="experience"))
     return _formulario("Editar experiencia", formulario, "#experience", experiencia)
+
+
+@edicion_bp.post("/experiencia/<int:elemento_id>/mover")
+@login_required
+def mover_experiencia(elemento_id):
+    experiencias = _experiencias_ordenadas()
+    indice = next((i for i, item in enumerate(experiencias) if item.id == elemento_id), None)
+    direccion = request.form.get("direccion")
+    if indice is None or direccion not in {"arriba", "abajo"}:
+        abort(400)
+    destino = indice - 1 if direccion == "arriba" else indice + 1
+    if 0 <= destino < len(experiencias):
+        experiencias[indice], experiencias[destino] = experiencias[destino], experiencias[indice]
+        _guardar_orden_experiencias(experiencias)
+        flash("Orden de experiencia actualizado.", "exito")
+    return redirect(url_for("main.inicio", _anchor="experience"))
+
+
+@edicion_bp.post("/experiencia/reordenar")
+@login_required
+def reordenar_experiencias():
+    experiencias = _experiencias_ordenadas()
+    try:
+        ids_enviados = [int(valor) for valor in request.form.getlist("orden_ids")]
+    except (TypeError, ValueError):
+        abort(400)
+    ids_actuales = [item.id for item in experiencias]
+    if len(ids_enviados) != len(ids_actuales) or set(ids_enviados) != set(ids_actuales):
+        abort(400)
+    por_id = {item.id: item for item in experiencias}
+    _guardar_orden_experiencias([por_id[item_id] for item_id in ids_enviados])
+    flash("Orden de experiencia actualizado.", "exito")
+    return redirect(url_for("main.inicio", _anchor="experience"))
 
 
 @edicion_bp.post("/experiencia/<int:elemento_id>/borrar")

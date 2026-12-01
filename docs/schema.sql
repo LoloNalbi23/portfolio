@@ -113,13 +113,13 @@ CREATE TABLE experiencia (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ---------------------------------------------------------------------
--- habilidad: Hard & Soft Skills + idiomas, con su nivel (0-100) para el anillo
--- Solo las de tipo 'dura' se vinculan a proyectos (regla en la aplicación)
+-- habilidad: tecnologías, herramientas ágiles, habilidades blandas e idiomas
+-- Las de tipo 'dura' y 'agil' pueden vincularse a proyectos.
 -- ---------------------------------------------------------------------
 CREATE TABLE habilidad (
     id     INT UNSIGNED                      NOT NULL AUTO_INCREMENT,
     nombre VARCHAR(60)                       NOT NULL,
-    tipo   ENUM('dura', 'blanda', 'idioma')  NOT NULL,
+    tipo   ENUM('dura', 'agil', 'blanda', 'idioma')  NOT NULL,
     nivel  TINYINT UNSIGNED                  NOT NULL DEFAULT 0,
     icono  VARCHAR(60)                       NULL,
     PRIMARY KEY (id),

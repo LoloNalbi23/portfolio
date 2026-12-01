@@ -39,9 +39,13 @@ Editá `.env` con `SECRET_KEY`, `DATABASE_URL` y `FLASK_DEBUG=1`. No compartas n
 
 El cargador valida el JSON y procesa las imágenes y el PDF antes de abrir una transacción. Si la carga falla, se revierte completa. Las imágenes se verifican con Pillow, se redimensionan y se guardan como WebP; el CV debe ser un PDF válido. Todos los binarios se almacenan en MySQL, no en el disco efímero del hosting.
 
+La experiencia nueva se agrega automáticamente arriba; desde la página, el administrador puede reordenar las tarjetas con flechas o arrastrándolas. Las habilidades admiten tecnologías (`dura`), metodologías/herramientas ágiles (`agil`), habilidades blandas e idiomas. Las habilidades ágiles pueden vincularse a proyectos y se distinguen con una etiqueta violeta. El JSON de carga acepta una lista `tecnologias` con nombres simples; si una habilidad con el mismo nombre existe como `dura` y `agil`, indicá cada una como `{"nombre":"...", "tipo":"agil"}` o con su tipo correspondiente.
+
 ## Modelo de datos
 
-El diseño lógico está en [docs/modelo_er.mermaid](docs/modelo_er.mermaid) y el físico en [docs/schema.sql](docs/schema.sql). No se usa `db.create_all()`: `init_db.py` ejecuta el SQL controlado. Cada fila de perfil referencia de forma opcional la foto y el CV; proyectos y educación pueden referenciar archivos. Proyectos y habilidades tienen relación muchos a muchos, validando que solo tecnologías duras se asocien.
+El diseño lógico está en [docs/modelo_er.mermaid](docs/modelo_er.mermaid) y el físico en [docs/schema.sql](docs/schema.sql). No se usa `db.create_all()`: `init_db.py` ejecuta el SQL controlado. Cada fila de perfil referencia de forma opcional la foto y el CV; proyectos y educación pueden referenciar archivos. Proyectos y habilidades tienen relación muchos a muchos, y solo se asocian tecnologías duras o herramientas ágiles.
+
+Si ya tenés una base creada con el enum de habilidades anterior, ejecutá una sola vez [docs/migraciones/001_agregar_tipo_agil.sql](docs/migraciones/001_agregar_tipo_agil.sql) antes de desplegar el código nuevo. Es una migración aditiva; no hace falta reiniciar la base ni borrar registros. Para una base nueva, `schema.sql` ya incluye el nuevo tipo.
 
 ## Flujo de una petición
 
@@ -80,4 +84,4 @@ La documentación preliminar en PDF con planificación, objetivos, organización
 - Los campos opcionales vacíos se muestran vacíos o con el estado vacío indicado en la consigna.
 - El banner de tecnologías solo aparece si una habilidad dura tiene una clase Devicon; no se asignan íconos inventados a los datos.
 - Se cargan exactamente los proyectos incluidos en el JSON aprobado. No se agrega un séptimo proyecto sin datos reales.
-- El modo edición no admite borrar una habilidad dura mientras siga asociada a proyectos.
+- El modo edición no admite borrar una tecnología o herramienta ágil mientras siga asociada a proyectos.

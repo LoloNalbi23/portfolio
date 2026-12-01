@@ -14,7 +14,9 @@ def inicio():
     perfil = db.session.get(Perfil, 1)
     redes = RedSocial.query.order_by(RedSocial.orden, RedSocial.id).all()
     educacion = Educacion.query.order_by(Educacion.orden, Educacion.anio_inicio.desc()).all()
-    experiencia = Experiencia.query.order_by(Experiencia.orden, Experiencia.fecha_inicio.desc()).all()
+    experiencia = Experiencia.query.order_by(
+        Experiencia.orden, Experiencia.fecha_inicio.desc(), Experiencia.id
+    ).all()
     habilidades = Habilidad.query.order_by(Habilidad.tipo, Habilidad.nivel.desc(), Habilidad.nombre).all()
     proyectos = Proyecto.query.order_by(Proyecto.orden, Proyecto.fecha_realizacion.desc()).all()
     tecnologias_banner = Habilidad.query.filter(

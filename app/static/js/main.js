@@ -4,6 +4,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuButton = document.querySelector(".menu-toggle");
   const menu = document.querySelector("#menu-principal");
 
+  const experienceList = document.querySelector(".experience-list");
+  const experienceOrderForm = document.querySelector("#experience-reorder-form");
+  if (experienceList && experienceOrderForm) {
+    let draggedCard = null;
+    const dragHandles = experienceList.querySelectorAll("[data-experience-drag]");
+    dragHandles.forEach((handle) => {
+      handle.addEventListener("dragstart", (event) => {
+        draggedCard = handle.closest(".experience-card");
+        if (!draggedCard) return;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", draggedCard.dataset.experienceId);
+        draggedCard.classList.add("is-dragging");
+      });
+      handle.addEventListener("dragend", () => {
+        draggedCard?.classList.remove("is-dragging");
+        experienceList.querySelectorAll(".is-drop-target").forEach((card) => card.classList.remove("is-drop-target"));
+        draggedCard = null;
+      });
+    });
+
+    experienceList.querySelectorAll(".experience-card").forEach((card) => {
+      card.addEventListener("dragover", (event) => {
+        if (!draggedCard || draggedCard === card) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        card.classList.add("is-drop-target");
+      });
+      card.addEventListener("dragleave", (event) => {
+        if (!card.contains(event.relatedTarget)) card.classList.remove("is-drop-target");
+      });
+      card.addEventListener("drop", (event) => {
+        if (!draggedCard || draggedCard === card) return;
+        event.preventDefault();
+        const before = event.clientY < card.getBoundingClientRect().top + card.offsetHeight / 2;
+        experienceList.insertBefore(draggedCard, before ? card : card.nextSibling);
+        card.classList.remove("is-drop-target");
+        const ids = [...experienceList.querySelectorAll(".experience-card")].map((item) => item.dataset.experienceId);
+        const inputs = experienceOrderForm.querySelectorAll('input[name="orden_ids"]');
+        ids.forEach((id, index) => { inputs[index].value = id; });
+        document.querySelector("#experience-reorder-help").textContent = "Guardando el nuevo orden...";
+        experienceOrderForm.requestSubmit();
+      });
+    });
+  }
+
   if (menuButton && menu) {
     const cerrarMenu = () => {
       menu.classList.remove("is-open");
